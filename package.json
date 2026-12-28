@@ -1,0 +1,26 @@
+{
+  "name": "estudio-c3",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build:server": "npm --prefix apps/server run build",
+    "dev": "concurrently -n api,web -c cyan,magenta \"npm --prefix apps/server run dev\" \"npm --prefix apps/web run dev\"",
+    "start": "concurrently -n api,web -c cyan,magenta \"node apps/server/dist/server.js\" \"npm --prefix apps/web -- run dev -- --host\""
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LucasUr11/c3.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/LucasUr11/c3/issues"
+  },
+  "homepage": "https://github.com/LucasUr11/c3#readme",
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}

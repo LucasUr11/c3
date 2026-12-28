@@ -1,0 +1,9 @@
+@"
+node_modules/
+dist/
+.env
+.env.*
+*.db
+*.db-journal
+.vercel
+"@ | Out-File -FilePath .gitignore -Encoding utf8
