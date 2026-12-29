@@ -1,16 +1,13 @@
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.statsRouter = void 0;
-const express_1 = require("express");
-const prisma_js_1 = require("../db/prisma.js");
-exports.statsRouter = (0, express_1.Router)();
+import { Router } from "express";
+import { prisma } from "../db/prisma.js";
+export const statsRouter = Router();
 async function resolveWorkspaceId(workspaceId) {
     if (workspaceId && typeof workspaceId === "string")
         return workspaceId;
-    const first = await prisma_js_1.prisma.workspace.findFirst({ orderBy: { createdAt: "asc" } });
+    const first = await prisma.workspace.findFirst({ orderBy: { createdAt: "asc" } });
     return first ? first.id : null;
 }
-exports.statsRouter.get("/", async (req, res, next) => {
+statsRouter.get("/", async (req, res, next) => {
     try {
         const workspaceId = await resolveWorkspaceId(req.query.workspaceId);
         if (!workspaceId) {
@@ -24,9 +21,9 @@ exports.statsRouter.get("/", async (req, res, next) => {
             });
         }
         const [ideasCount, contents, pendingTasksCount] = await Promise.all([
-            prisma_js_1.prisma.idea.count({ where: { workspaceId, status: { not: "archived" } } }),
-            prisma_js_1.prisma.content.findMany({ where: { workspaceId } }),
-            prisma_js_1.prisma.calendarTask.count({ where: { workspaceId, completed: false } })
+            prisma.idea.count({ where: { workspaceId, status: { not: "archived" } } }),
+            prisma.content.findMany({ where: { workspaceId } }),
+            prisma.calendarTask.count({ where: { workspaceId, completed: false } })
         ]);
         let pendingContents = 0;
         let publishedContents = 0;

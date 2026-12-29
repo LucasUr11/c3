@@ -1,22 +1,19 @@
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.ideasRouter = void 0;
-const express_1 = require("express");
-const prisma_js_1 = require("../db/prisma.js");
-exports.ideasRouter = (0, express_1.Router)();
+import { Router } from "express";
+import { prisma } from "../db/prisma.js";
+export const ideasRouter = Router();
 async function resolveWorkspaceId(workspaceId) {
     if (workspaceId && typeof workspaceId === "string")
         return workspaceId;
-    const first = await prisma_js_1.prisma.workspace.findFirst({ orderBy: { createdAt: "asc" } });
+    const first = await prisma.workspace.findFirst({ orderBy: { createdAt: "asc" } });
     return first ? first.id : null;
 }
-exports.ideasRouter.get("/", async (req, res, next) => {
+ideasRouter.get("/", async (req, res, next) => {
     try {
         const workspaceId = await resolveWorkspaceId(req.query.workspaceId);
         if (!workspaceId)
             return res.json({ data: [] });
         const status = typeof req.query.status === "string" ? req.query.status : undefined;
-        const ideas = await prisma_js_1.prisma.idea.findMany({
+        const ideas = await prisma.idea.findMany({
             where: { workspaceId, ...(status ? { status } : {}) },
             orderBy: { createdAt: "desc" }
         });
@@ -26,7 +23,7 @@ exports.ideasRouter.get("/", async (req, res, next) => {
         next(err);
     }
 });
-exports.ideasRouter.post("/", async (req, res, next) => {
+ideasRouter.post("/", async (req, res, next) => {
     try {
         const { rawText, title, notes, workspaceId: bodyWsId } = req.body;
         if (!rawText || !rawText.trim()) {
@@ -38,7 +35,7 @@ exports.ideasRouter.post("/", async (req, res, next) => {
         }
         const cleanText = rawText.trim();
         const derivedTitle = title && title.trim() ? title.trim() : cleanText.slice(0, 80);
-        const idea = await prisma_js_1.prisma.idea.create({
+        const idea = await prisma.idea.create({
             data: {
                 workspaceId,
                 rawText: cleanText,
@@ -53,12 +50,12 @@ exports.ideasRouter.post("/", async (req, res, next) => {
         next(err);
     }
 });
-exports.ideasRouter.patch("/:id", async (req, res, next) => {
+ideasRouter.patch("/:id", async (req, res, next) => {
     try {
         const { id } = req.params;
         const { title, notes, status, rawText } = req.body;
         const validStatuses = ["raw", "developing", "promoted", "archived"];
-        const updated = await prisma_js_1.prisma.idea.update({
+        const updated = await prisma.idea.update({
             where: { id },
             data: {
                 ...(typeof title === "string" ? { title: title.trim() } : {}),
@@ -73,23 +70,23 @@ exports.ideasRouter.patch("/:id", async (req, res, next) => {
         next(err);
     }
 });
-exports.ideasRouter.delete("/:id", async (req, res, next) => {
+ideasRouter.delete("/:id", async (req, res, next) => {
     try {
-        await prisma_js_1.prisma.idea.delete({ where: { id: req.params.id } });
+        await prisma.idea.delete({ where: { id: req.params.id } });
         res.json({ ok: true });
     }
     catch (err) {
         next(err);
     }
 });
-exports.ideasRouter.post("/:id/promote", async (req, res, next) => {
+ideasRouter.post("/:id/promote", async (req, res, next) => {
     try {
         const { id } = req.params;
         const { channel, format, title, summary } = req.body;
-        const idea = await prisma_js_1.prisma.idea.findUnique({ where: { id } });
+        const idea = await prisma.idea.findUnique({ where: { id } });
         if (!idea)
             return res.status(404).json({ error: "Idea no encontrada" });
-        const result = await prisma_js_1.prisma.$transaction(async (tx) => {
+        const result = await prisma.$transaction(async (tx) => {
             const content = await tx.content.create({
                 data: {
                     workspaceId: idea.workspaceId,

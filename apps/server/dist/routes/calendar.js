@@ -1,27 +1,24 @@
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.calendarRouter = void 0;
-const express_1 = require("express");
-const prisma_js_1 = require("../db/prisma.js");
-exports.calendarRouter = (0, express_1.Router)();
+import { Router } from "express";
+import { prisma } from "../db/prisma.js";
+export const calendarRouter = Router();
 async function resolveWorkspaceId(workspaceId) {
     if (workspaceId && typeof workspaceId === "string")
         return workspaceId;
-    const first = await prisma_js_1.prisma.workspace.findFirst({ orderBy: { createdAt: "asc" } });
+    const first = await prisma.workspace.findFirst({ orderBy: { createdAt: "asc" } });
     return first ? first.id : null;
 }
-exports.calendarRouter.get("/", async (req, res, next) => {
+calendarRouter.get("/", async (req, res, next) => {
     try {
         const workspaceId = await resolveWorkspaceId(req.query.workspaceId);
         if (!workspaceId)
             return res.json({ data: { tasks: [], scheduledContents: [] } });
         const [tasks, scheduledContents] = await Promise.all([
-            prisma_js_1.prisma.calendarTask.findMany({
+            prisma.calendarTask.findMany({
                 where: { workspaceId },
                 include: { content: { select: { id: true, title: true, channel: true, format: true, status: true } } },
                 orderBy: { dueAt: "asc" }
             }),
-            prisma_js_1.prisma.content.findMany({
+            prisma.content.findMany({
                 where: { workspaceId, scheduledAt: { not: null } },
                 orderBy: { scheduledAt: "asc" }
             })
@@ -32,7 +29,7 @@ exports.calendarRouter.get("/", async (req, res, next) => {
         next(err);
     }
 });
-exports.calendarRouter.post("/tasks", async (req, res, next) => {
+calendarRouter.post("/tasks", async (req, res, next) => {
     try {
         const { title, dueAt, reminderMinutesBefore, contentId, workspaceId: bodyWsId } = req.body;
         if (!title || !title.trim() || !dueAt) {
@@ -46,7 +43,7 @@ exports.calendarRouter.post("/tasks", async (req, res, next) => {
         if (Number.isNaN(parsedDate.getTime())) {
             return res.status(400).json({ error: "dueAt no es una fecha valida" });
         }
-        const task = await prisma_js_1.prisma.calendarTask.create({
+        const task = await prisma.calendarTask.create({
             data: {
                 workspaceId,
                 title: title.trim(),
@@ -61,11 +58,11 @@ exports.calendarRouter.post("/tasks", async (req, res, next) => {
         next(err);
     }
 });
-exports.calendarRouter.patch("/tasks/:id", async (req, res, next) => {
+calendarRouter.patch("/tasks/:id", async (req, res, next) => {
     try {
         const { id } = req.params;
         const { title, dueAt, completed, reminderMinutesBefore } = req.body;
-        const updated = await prisma_js_1.prisma.calendarTask.update({
+        const updated = await prisma.calendarTask.update({
             where: { id },
             data: {
                 ...(typeof title === "string" && title.trim() ? { title: title.trim() } : {}),
@@ -80,9 +77,9 @@ exports.calendarRouter.patch("/tasks/:id", async (req, res, next) => {
         next(err);
     }
 });
-exports.calendarRouter.delete("/tasks/:id", async (req, res, next) => {
+calendarRouter.delete("/tasks/:id", async (req, res, next) => {
     try {
-        await prisma_js_1.prisma.calendarTask.delete({ where: { id: req.params.id } });
+        await prisma.calendarTask.delete({ where: { id: req.params.id } });
         res.json({ ok: true });
     }
     catch (err) {

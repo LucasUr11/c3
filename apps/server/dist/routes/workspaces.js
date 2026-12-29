@@ -1,25 +1,22 @@
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.workspacesRouter = void 0;
-const express_1 = require("express");
-const prisma_js_1 = require("../db/prisma.js");
-exports.workspacesRouter = (0, express_1.Router)();
-exports.workspacesRouter.get("/", async (_req, res, next) => {
+import { Router } from "express";
+import { prisma } from "../db/prisma.js";
+export const workspacesRouter = Router();
+workspacesRouter.get("/", async (_req, res, next) => {
     try {
-        const workspaces = await prisma_js_1.prisma.workspace.findMany({ orderBy: { createdAt: "asc" } });
+        const workspaces = await prisma.workspace.findMany({ orderBy: { createdAt: "asc" } });
         res.json({ data: workspaces });
     }
     catch (err) {
         next(err);
     }
 });
-exports.workspacesRouter.get("/default", async (_req, res, next) => {
+workspacesRouter.get("/default", async (_req, res, next) => {
     try {
-        let workspace = await prisma_js_1.prisma.workspace.findFirst({ orderBy: { createdAt: "asc" } });
+        let workspace = await prisma.workspace.findFirst({ orderBy: { createdAt: "asc" } });
         if (!workspace) {
             const nextMonth = new Date();
             nextMonth.setMonth(nextMonth.getMonth() + 1);
-            workspace = await prisma_js_1.prisma.workspace.create({
+            workspace = await prisma.workspace.create({
                 data: {
                     ownerId: "local-owner",
                     name: "Studio Creativo",
@@ -37,11 +34,11 @@ exports.workspacesRouter.get("/default", async (_req, res, next) => {
         next(err);
     }
 });
-exports.workspacesRouter.patch("/:id", async (req, res, next) => {
+workspacesRouter.patch("/:id", async (req, res, next) => {
     try {
         const { id } = req.params;
         const { name, plan, timezone } = req.body;
-        const updated = await prisma_js_1.prisma.workspace.update({
+        const updated = await prisma.workspace.update({
             where: { id },
             data: {
                 ...(typeof name === "string" && name.trim() ? { name: name.trim() } : {}),
